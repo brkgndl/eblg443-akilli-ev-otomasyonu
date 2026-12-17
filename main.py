@@ -2,6 +2,7 @@
 
 import sys
 
+from smart_home.adapters import LegacyACAdapter, LegacyAirConditioner
 from smart_home.automation import AutomationEngine, AutomationRule
 from smart_home.commands import (
     CategoryPowerCommand,
@@ -70,6 +71,10 @@ def create_demo_home(verbose_notifications=True):
 
     # 1. Kat Philips Hue ekosistemi, 2. Kat Xiaomi ekosistemi ile kurulur.
     salon_devices = build_standard_room(salon, hue_factory, include_door_sensor=False)
+    # Adapter: Ucuncu parti eski tip klima, SmartThermostat arayuzune uyarlanarak Salona eklenir.
+    salon_ac = LegacyACAdapter("Salon Eski Tip Klima", "Salon", LegacyAirConditioner("Arçelik IR-9000"))
+    salon.add(salon_ac)
+    salon_devices["legacy_ac"] = salon_ac
     giris_devices = build_standard_room(giris, hue_factory, include_door_sensor=True)
     yatak_devices = build_standard_room(yatak_odasi, xiaomi_factory, include_door_sensor=False)
 
@@ -113,6 +118,7 @@ def create_demo_home(verbose_notifications=True):
             TurnOnCommand(giris_devices["lamp"]),
             TurnOnCommand(salon_devices["lamp"]),
             SetTemperatureCommand(salon_devices["thermostat"], 22.5),
+            SetTemperatureCommand(salon_ac, 23.0),
         ],
     )
 
@@ -123,6 +129,7 @@ def create_demo_home(verbose_notifications=True):
             SetTemperatureCommand(salon_devices["thermostat"], 19.0),
             SetTemperatureCommand(giris_devices["thermostat"], 19.0),
             SetTemperatureCommand(yatak_devices["thermostat"], 19.0),
+            TurnOffCommand(salon_ac),
             SetSecurityModeCommand(security, SecurityMode.ARMED_HOME),
         ],
     )
@@ -158,9 +165,10 @@ def run_demo(ctx=None):
     print(ctx.house.get_status())
     print(f"Guvenlik Modu: {ctx.security.get_mode().value} | Saat: {ctx.scheduler.get_current_time()}")
 
-    print("\n=== 2. COMMAND: 'Eve Gelis' SENARYOSU VE UNDO ===")
+    print("\n=== 2. COMMAND & ADAPTER: 'Eve Gelis' SENARYOSU VE UNDO ===")
     print(ctx.control_panel.run_scenario("Eve Gelis"))
     print(f"Senaryo sonrasi ev toplam gucu: {ctx.house.get_power_consumption():.2f} W")
+    print(ctx.devices["Salon"]["legacy_ac"].get_status())
     print(ctx.control_panel.run_command(CategoryPowerCommand(ctx.salon, DeviceCategory.LAMP, False)))
     print(f"Salon lambasi acik mi? {ctx.devices['Salon']['lamp'].is_on()}")
     print(ctx.control_panel.undo_last())
