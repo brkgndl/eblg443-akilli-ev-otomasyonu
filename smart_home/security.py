@@ -3,6 +3,7 @@
 from abc import ABC, abstractmethod
 from enum import Enum
 
+from smart_home.config import HomeSystemConfig
 from smart_home.observer import EventType, SensorObserver
 
 
@@ -155,20 +156,26 @@ class AlarmState(SecurityState):
 class SecuritySystem(SensorObserver):
     """State Context ve Observer ConcreteObserver sinifi."""
 
-    def __init__(self, pin="1234", notifier=None):
+    def __init__(self, pin=None, notifier=None):
         self._state = DisarmedState()
-        self._pin = pin
+        self._custom_pin = pin
         self._notifier = notifier
         self.event_log = []
 
+    @property
+    def _config(self):
+        return HomeSystemConfig.get_instance()
+
     def transition_to(self, new_state):
         self._state = new_state
+        self._config.log_event("Guvenlik", f"Durum degisti -> {new_state.get_mode().value}")
 
     def get_mode(self):
         return self._state.get_mode()
 
     def verify_pin(self, pin):
-        return pin == self._pin
+        expected_pin = self._config.default_pin if self._custom_pin is None else self._custom_pin
+        return pin == expected_pin
 
     def arm_home(self):
         return self._state.arm_home(self)
@@ -182,5 +189,6 @@ class SecuritySystem(SensorObserver):
     def update(self, event):
         result = self._state.handle_sensor_event(self, event)
         self.event_log.append(result)
+        self._config.log_event("Guvenlik", result)
         if self._notifier is not None and self.get_mode() == SecurityMode.ALARM:
             self._notifier.send_alert(result)

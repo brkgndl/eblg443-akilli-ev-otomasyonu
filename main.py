@@ -15,6 +15,7 @@ from smart_home.commands import (
     TurnOnCommand,
 )
 from smart_home.components import DeviceCategory, Floor, House, Room
+from smart_home.config import HomeSystemConfig
 from smart_home.factories import PhilipsHueFactory, XiaomiFactory, build_standard_room
 from smart_home.observer import EventType, NotificationService
 from smart_home.security import SecurityMode, SecuritySystem
@@ -39,6 +40,7 @@ class SmartHomeContext:
         control_panel,
         scheduler,
         automation,
+        config=None,
     ):
         self.house = house
         self.floor1 = floor1
@@ -54,6 +56,7 @@ class SmartHomeContext:
         self.control_panel = control_panel
         self.scheduler = scheduler
         self.automation = automation
+        self.config = config if config is not None else HomeSystemConfig.get_instance()
 
 
 def create_demo_home(verbose_notifications=True):
@@ -84,8 +87,9 @@ def create_demo_home(verbose_notifications=True):
     house.add(floor1)
     house.add(floor2)
 
+    config = HomeSystemConfig.get_instance()
     notifier = NotificationService(verbose=verbose_notifications)
-    security = SecuritySystem(pin="1234", notifier=notifier)
+    security = SecuritySystem(notifier=notifier)
     control_panel = ControlPanel()
     scheduler = CommandScheduler(control_panel, start_time="08:00")
     automation = AutomationEngine(control_panel)
@@ -114,7 +118,7 @@ def create_demo_home(verbose_notifications=True):
     eve_gelis = MacroCommand(
         "Eve Gelis",
         [
-            SetSecurityModeCommand(security, SecurityMode.DISARMED, pin="1234"),
+            SetSecurityModeCommand(security, SecurityMode.DISARMED),
             TurnOnCommand(giris_devices["lamp"]),
             TurnOnCommand(salon_devices["lamp"]),
             SetTemperatureCommand(salon_devices["thermostat"], 22.5),
@@ -153,11 +157,12 @@ def create_demo_home(verbose_notifications=True):
         control_panel=control_panel,
         scheduler=scheduler,
         automation=automation,
+        config=config,
     )
 
 
 def run_demo(ctx=None):
-    """Bes tasarim kalibini adim adim gosteren demo akisi."""
+    """Tasarim kaliplarini adim adim gosteren demo akisi."""
     if ctx is None:
         ctx = create_demo_home(verbose_notifications=True)
 
@@ -167,7 +172,16 @@ def run_demo(ctx=None):
 
     print("\n=== 2. COMMAND & ADAPTER: 'Eve Gelis' SENARYOSU VE UNDO ===")
     print(ctx.control_panel.run_scenario("Eve Gelis"))
-    print(f"Senaryo sonrasi ev toplam gucu: {ctx.house.get_power_consumption():.2f} W")
+    total_watt = ctx.house.get_power_consumption()
+    print(
+        f"Senaryo sonrasi ev toplam gucu: {total_watt:.2f} W "
+        f"(Tahmini saatlik maliyet: {ctx.config.estimate_hourly_cost(total_watt):.2f} TL)"
+    )
+    if ctx.config.is_power_over_threshold(total_watt):
+        print(
+            f"[GUC UYARISI] Anlik tuketim ({total_watt:.2f} W), "
+            f"tanimli esigi ({ctx.config.max_power_warning_watt:.2f} W) asti!"
+        )
     print(ctx.devices["Salon"]["legacy_ac"].get_status())
     print(ctx.control_panel.run_command(CategoryPowerCommand(ctx.salon, DeviceCategory.LAMP, False)))
     print(f"Salon lambasi acik mi? {ctx.devices['Salon']['lamp'].is_on()}")
@@ -188,11 +202,21 @@ def run_demo(ctx=None):
     print(f"Evde modunda kapi sonrasi durum: {ctx.security.get_mode().value}")
     print(ctx.security.arm_away())
     print(ctx.security.disarm("0000"))
-    print(ctx.security.disarm("1234"))
+    print(ctx.security.disarm(ctx.config.default_pin))
 
     print("\n=== 5. ZAMANLAYICI: SAAT 23:00'A ILERLETILIYOR ===")
     for line in ctx.scheduler.advance_to("23:00"):
         print(line)
+
+    print("\n=== 6. SINGLETON: MERKEZI YAPILANDIRMA VE DENETIM GUNLUGU ===")
+    audit_entries = ctx.config.get_audit_log()
+    print(
+        f"kWh Birim Fiyati: {ctx.config.kwh_unit_price:.2f} TL | "
+        f"Guc Uyari Esigi: {ctx.config.max_power_warning_watt:.2f} W | "
+        f"Toplam Denetim Kaydi: {len(audit_entries)}"
+    )
+    for entry in audit_entries[-5:]:
+        print(f"  {entry}")
 
     print("\n=== SON DURUM OZETI ===")
     print(ctx.house.get_status())
@@ -201,7 +225,7 @@ def run_demo(ctx=None):
 
 def run_interactive_menu():
     ctx = create_demo_home(verbose_notifications=True)
-    print("Akilli Ev Otomasyon Sistemi Konsol Simulasyonu (Varsayilan PIN: 1234)")
+    print(f"Akilli Ev Otomasyon Sistemi Konsol Simulasyonu (Varsayilan PIN: {ctx.config.default_pin})")
 
     while True:
         print(

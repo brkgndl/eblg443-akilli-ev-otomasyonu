@@ -1,5 +1,6 @@
 """Sensor olaylarina bagli otomatik komut calistiran otomasyon motoru."""
 
+from smart_home.config import HomeSystemConfig
 from smart_home.observer import SensorObserver
 
 
@@ -31,6 +32,10 @@ class AutomationEngine(SensorObserver):
         self._rules = []
         self.execution_log = []
 
+    @property
+    def _config(self):
+        return HomeSystemConfig.get_instance()
+
     def add_rule(self, rule):
         self._rules.append(rule)
 
@@ -44,6 +49,6 @@ class AutomationEngine(SensorObserver):
         for rule in self._rules:
             if rule.matches(event):
                 result = self.control_panel.run_command(rule.command)
-                self.execution_log.append(
-                    f"[{event.timestamp}] Kural '{rule.name}' tetiklendi -> {result}"
-                )
+                entry = f"[{event.timestamp}] Kural '{rule.name}' tetiklendi -> {result}"
+                self.execution_log.append(entry)
+                self._config.log_event("Otomasyon", f"Kural '{rule.name}' tetiklendi")

@@ -2,6 +2,7 @@
 
 from abc import ABC, abstractmethod
 
+from smart_home.config import HomeSystemConfig
 from smart_home.security import SecurityMode
 
 
@@ -145,12 +146,16 @@ class SetTemperatureCommand(Command):
 class SetSecurityModeCommand(Command):
     """ConcreteCommand: Guvenlik sisteminin modunu degistirir ve eski moda donebilir."""
 
-    def __init__(self, security, target_mode, pin="1234"):
+    def __init__(self, security, target_mode, pin=None):
         self.security = security
         self.target_mode = target_mode
-        self.pin = pin
+        self._pin = pin
         self._previous_mode = None
         self._mode_changed = False
+
+    @property
+    def pin(self):
+        return HomeSystemConfig.get_instance().default_pin if self._pin is None else self._pin
 
     def _apply_mode(self, mode):
         if mode == SecurityMode.DISARMED:
@@ -209,12 +214,17 @@ class ControlPanel:
         self._history = []
         self._scenarios = {}
 
+    @property
+    def _config(self):
+        return HomeSystemConfig.get_instance()
+
     def register_scenario(self, name, command):
         self._scenarios[name] = command
 
     def run_command(self, command):
         result = command.execute()
         self._history.append(command)
+        self._config.log_event("Kontrol Paneli", f"Calistirildi: {command.description()}")
         return result
 
     def run_scenario(self, name):
@@ -229,7 +239,9 @@ class ControlPanel:
         if not self._history:
             return "Geri alinacak komut bulunamadi."
         last_command = self._history.pop()
-        return last_command.undo()
+        result = last_command.undo()
+        self._config.log_event("Kontrol Paneli", f"Geri alindi: {last_command.description()}")
+        return result
 
     def get_history(self):
         return [command.description() for command in self._history]
