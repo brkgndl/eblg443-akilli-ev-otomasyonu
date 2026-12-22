@@ -1,4 +1,6 @@
-"""Composite kalibi birim testleri."""
+"""Composite kalıbı birim testleri."""
+
+from __future__ import annotations
 
 import unittest
 
@@ -7,9 +9,9 @@ from smart_home.factories import PhilipsHueFactory, XiaomiFactory, build_standar
 
 
 class TestComposite(unittest.TestCase):
-    """Ev -> Kat -> Oda -> Cihaz hiyerarsisi testleri."""
+    """Ev -> Kat -> Oda -> Cihaz hiyerarşisi testleri."""
 
-    def setUp(self):
+    def setUp(self) -> None:
         self.hue_factory = PhilipsHueFactory()
         self.xiaomi_factory = XiaomiFactory()
 
@@ -18,7 +20,7 @@ class TestComposite(unittest.TestCase):
         self.floor2 = Floor("2. Kat")
 
         self.salon = Room("Salon")
-        self.yatak = Room("Yatak Odasi")
+        self.yatak = Room("Yatak Odası")
 
         self.salon_devs = build_standard_room(self.salon, self.hue_factory)
         self.yatak_devs = build_standard_room(self.yatak, self.xiaomi_factory)
@@ -28,11 +30,11 @@ class TestComposite(unittest.TestCase):
         self.house.add(self.floor1)
         self.house.add(self.floor2)
 
-    def test_abstract_component_cannot_be_instantiated(self):
+    def test_abstract_component_cannot_be_instantiated(self) -> None:
         with self.assertRaises(TypeError):
-            SmartComponent("Soyut")
+            SmartComponent("Soyut")  # type: ignore[abstract]
 
-    def test_hierarchical_turn_on_and_off(self):
+    def test_hierarchical_turn_on_and_off(self) -> None:
         self.house.turn_on()
         self.assertTrue(self.salon_devs["lamp"].is_on())
         self.assertTrue(self.salon_devs["thermostat"].is_on())
@@ -42,10 +44,10 @@ class TestComposite(unittest.TestCase):
         self.assertFalse(self.salon_devs["lamp"].is_on())
         self.assertFalse(self.salon_devs["thermostat"].is_on())
         self.assertFalse(self.salon_devs["motion_sensor"].is_on())
-        # 2. Kat etkilenmemeli.
+        # 2. Kat etkilenmemelidir.
         self.assertTrue(self.yatak_devs["lamp"].is_on())
 
-    def test_turn_off_by_category_only_affects_lamps(self):
+    def test_turn_off_by_category_only_affects_lamps(self) -> None:
         self.salon.turn_on()
         self.salon.turn_off_by_category(DeviceCategory.LAMP)
 
@@ -53,7 +55,7 @@ class TestComposite(unittest.TestCase):
         self.assertTrue(self.salon_devs["thermostat"].is_on())
         self.assertTrue(self.salon_devs["motion_sensor"].is_on())
 
-    def test_power_consumption_aggregation(self):
+    def test_power_consumption_aggregation(self) -> None:
         self.salon_devs["lamp"].turn_on()
         self.yatak_devs["thermostat"].set_temperature(24.0)
 
@@ -69,8 +71,8 @@ class TestComposite(unittest.TestCase):
         self.assertEqual(self.yatak.get_power_consumption(), yatak_sum)
         self.assertEqual(self.house.get_power_consumption(), round(salon_sum + yatak_sum, 2))
 
-    def test_add_and_remove_component(self):
-        extra_lamp = self.hue_factory.create_lamp("Okuma Lambasi", "Salon")
+    def test_add_and_remove_component(self) -> None:
+        extra_lamp = self.hue_factory.create_lamp("Okuma Lambası", "Salon")
         extra_lamp.turn_on()
         before_power = self.salon.get_power_consumption()
 
@@ -82,10 +84,10 @@ class TestComposite(unittest.TestCase):
         self.assertNotIn(extra_lamp, self.salon.get_children())
         self.assertEqual(self.salon.get_power_consumption(), before_power)
 
-    def test_snapshot_and_restore_states_with_duplicate_device_names(self):
-        # Iki ayri odada ayni isimli cihaz olsa bile nesne bazli anahtarlar karismamali.
-        lamp1 = self.hue_factory.create_lamp("Tavan Lambasi", "Salon")
-        lamp2 = self.xiaomi_factory.create_lamp("Tavan Lambasi", "Yatak Odasi")
+    def test_snapshot_and_restore_states_with_duplicate_device_names(self) -> None:
+        # İki ayrı odada aynı isimli cihaz olsa bile nesne bazlı anahtarlar karışmamalıdır.
+        lamp1 = self.hue_factory.create_lamp("Tavan Lambası", "Salon")
+        lamp2 = self.xiaomi_factory.create_lamp("Tavan Lambası", "Yatak Odası")
         self.salon.add(lamp1)
         self.yatak.add(lamp2)
 

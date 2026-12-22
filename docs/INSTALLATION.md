@@ -1,16 +1,16 @@
-# Kurulum ve Calistirma Kilavuzu
+# Kurulum ve Çalıştırma Kılavuzu
 
-Bu dokuman, Akilli Ev Otomasyon Sistemi projesinin yerel ortama indirilmesi, calistirilmasi ve testlerinin yurutulmesi icin gerekli adimlari icerir.
+Bu doküman, Akıllı Ev Otomasyon Sistemi projesinin yerel ortama indirilmesi, çalıştırılması ve testlerinin yürütülmesi için gerekli adımları içerir.
 
 ---
 
 ## 1. Sistem Gereksinimleri
 
-- **Python:** Python 3.10 veya uzeri (Python 3.13 ile gelistirilmis ve dogrulanmistir)
-- **Dis Bagimliliklar:** Yok (yalnizca Python standart kutuphanesi: `abc`, `datetime`, `enum`, `sys`, `unittest`)
-- **Isletim Sistemi:** macOS, Linux veya Windows
+- **Python:** Python 3.10 veya üzeri (Python 3.13 ile geliştirilmiş ve doğrulanmıştır)
+- **Dış Bağımlılıklar:** Yok (yalnızca Python standart kütüphanesi: `abc`, `collections.abc`, `datetime`, `enum`, `math`, `sys`, `threading`, `typing`, `unittest`)
+- **İşletim Sistemi:** macOS, Linux veya Windows
 
-Python surumunuzu kontrol etmek icin:
+Python sürümünüzü kontrol etmek için:
 
 ```bash
 python3 --version
@@ -20,16 +20,16 @@ python3 --version
 
 ---
 
-## 2. Kurulum Adimlari
+## 2. Kurulum Adımları
 
-1. Projeyi GitHub uzerinden yerel bilgisayariniza klonlayin ve proje klasorune gecin:
+1. Projeyi GitHub üzerinden yerel bilgisayarınıza klonlayın ve proje klasörüne geçin:
 
 ```bash
 git clone https://github.com/brkgndl/eblg443-akilli-ev-otomasyonu.git
 cd eblg443-akilli-ev-otomasyonu
 ```
 
-2. Ek bir `pip install` veya sanal ortam zorunlulugu yoktur; ancak isterseniz izole bir sanal ortam olusturabilirsiniz:
+2. Ek bir `pip install` veya sanal ortam zorunluluğu yoktur; ancak isterseniz izole bir sanal ortam oluşturabilirsiniz:
 
 ```bash
 python3 -m venv .venv
@@ -38,56 +38,56 @@ source .venv/bin/activate   # Windows: .venv\Scripts\activate
 
 ---
 
-## 3. Uygulamayi Calistirma
+## 3. Uygulamayı Çalıştırma
 
-Proje iki farkli calistirma modu sunar:
+Proje iki farklı çalıştırma modu sunar:
 
 ### A) Otomatik Demo Modu
 
-Bes tasarim kalibinin (`Abstract Factory`, `Composite`, `Command`, `Observer`, `State`) tamamini adim adim ornek senaryo uzerinden calistirip cikti verir:
+Yedi tasarım kalıbının (`Abstract Factory`, `Singleton`, `Composite`, `Adapter`, `Command`, `Observer`, `State`) tamamını adım adım örnek senaryo üzerinden çalıştırıp çıktı verir:
 
 ```bash
 python3 main.py --demo
 ```
 
-### B) Etkilesimli Konsol Simulasyonu
+### B) Etkileşimli Konsol Simülasyonu
 
-Numarali menu uzerinden evin durumunu incelemenize, odalari/lambalari kontrol etmenize, senaryo calistirip geri almaniza (`undo`), sensor tetiklemenize, guvenlik modunu degistirmenize ve saat bazli komut zamanlamaniza imkan tanir:
+Numaralı menü üzerinden evin durumunu incelemenize, odaları/lambaları kontrol etmenize, senaryo çalıştırıp geri almanıza (`undo`), sensör tetiklemenize, güvenlik modunu değiştirmenize ve simülasyon saatini ileri alarak zamanlanmış görevleri çalıştırmanıza imkân tanır:
 
 ```bash
 python3 main.py
 ```
 
-Menu secenekleri:
-1. Ev durumunu ve anlik guc tuketimini listeleme
-2. Alan veya cihaz kontrol etme (tum ev kapatma, salon lambalari, salon termostat sicakligi)
-3. `Eve Gelis` ve `Gece Modu` makro senaryolarini calistirma
-4. Son calistirilan komutu geri alma (`Undo`)
-5. Hareket ve kapi sensorlerini tetikleme
-6. Guvenlik modunu degistirme (varsayilan PIN: `1234`)
-7. Simulasyon saatini ileri alma (Zamanlayici)
-8. Otomatik demoyu menuden tekrar calistirma
+Menü seçenekleri:
+1. Ev durumunu ve anlık güç tüketimini listeleme
+2. Alan veya cihaz kontrol etme (tüm ev kapatma, salon lambaları, salon termostat sıcaklığı)
+3. `Eve Geliş` ve `Gece Modu` makro senaryolarını çalıştırma
+4. Son çalıştırılan komutu geri alma (`Undo`)
+5. Hareket ve kapı sensörlerini tetikleme
+6. Güvenlik modunu değiştirme (varsayılan PIN: `1234`, `HomeSystemConfig` üzerinden yönetilir)
+7. Simülasyon saatini ileri alma (Zamanlayıcı)
+8. Otomatik demoyu menüden tekrar çalıştırma
 
 ---
 
-## 4. Testleri Calistirma
+## 4. Testleri Çalıştırma
 
-Standart `unittest` modulu ile tum birim ve entegrasyon testlerini calistirmak icin:
+Standart `unittest` modülü ile tüm birim ve entegrasyon testlerini çalıştırmak için:
 
 ```bash
 python3 -m unittest discover -s tests -v
 ```
 
-Tek bir kalibin test dosyasini calistirmak icin ornegin:
+Tek bir kalıbın test dosyasını çalıştırmak için örneğin:
 
 ```bash
-python3 -m unittest tests/test_state.py -v
+python3 -m unittest tests/test_adapter.py -v
 ```
 
 ---
 
-## 5. Sik Karsilasilan Sorunlar
+## 5. Sık Karşılaşılan Sorunlar
 
-- **`ModuleNotFoundError: No module named 'smart_home'`:** Komutlari projenin kok dizininde (yani `main.py` dosyasinin bulundugu klasorde) calistirdiginizdan emin olun.
-- **`python3` komutu bulunamadi (Windows):** `python3` yerine `python` veya `py -3` komutunu kullanin.
-- **Turkce karakter goruntuleme sorunu (Windows konsolu):** PowerShell veya CMD uzerinde calistirirken UTF-8 kodlamasi icin `chcp 65001` veya `$env:PYTHONIOENCODING="utf-8"` ayarlayabilirsiniz.
+- **`ModuleNotFoundError: No module named 'smart_home'`:** Komutları projenin kök dizininde (yani `main.py` dosyasının bulunduğu klasörde) çalıştırdığınızdan emin olun.
+- **`python3` komutu bulunamadı (Windows):** `python3` yerine `python` veya `py -3` komutunu kullanın.
+- **Türkçe karakter görüntüleme sorunu (Windows konsolu):** PowerShell veya CMD üzerinde çalıştırırken UTF-8 kodlaması için `chcp 65001` veya `$env:PYTHONIOENCODING="utf-8"` ayarlayabilirsiniz.

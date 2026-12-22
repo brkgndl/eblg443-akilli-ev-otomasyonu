@@ -1,1 +1,1 @@
-"""Akilli Ev Otomasyon Sistemi cekirdek paketi."""
+"""Akıllı Ev Otomasyon Sistemi çekirdek paketi."""

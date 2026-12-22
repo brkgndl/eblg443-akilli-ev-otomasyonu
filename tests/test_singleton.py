@@ -119,8 +119,8 @@ class TestSingleton(unittest.TestCase):
         self.assertEqual(security.get_mode(), SecurityMode.DISARMED)
 
         logs = config.get_audit_log()
-        self.assertTrue(any("[Guvenlik]" in line and "Evde" in line for line in logs))
-        self.assertTrue(any("[Guvenlik]" in line and "Devre Disi" in line for line in logs))
+        self.assertTrue(any("[Güvenlik]" in line and "Evde" in line for line in logs))
+        self.assertTrue(any("[Güvenlik]" in line and "Devre Dışı" in line for line in logs))
 
     def test_control_panel_and_automation_share_singleton_audit_log(self) -> None:
         config = HomeSystemConfig.get_instance()
@@ -146,8 +146,8 @@ class TestSingleton(unittest.TestCase):
 
         logs = config.get_audit_log()
         self.assertTrue(any("[Otomasyon]" in line for line in logs))
-        self.assertTrue(any("[Kontrol Paneli]" in line and "Calistirildi" in line for line in logs))
-        self.assertTrue(any("[Kontrol Paneli]" in line and "Geri alindi" in line for line in logs))
+        self.assertTrue(any("[Kontrol Paneli]" in line and "Çalıştırıldı" in line for line in logs))
+        self.assertTrue(any("[Kontrol Paneli]" in line and "Geri alındı" in line for line in logs))
 
     def test_reset_instance_creates_fresh_singleton(self) -> None:
         first = HomeSystemConfig.get_instance()

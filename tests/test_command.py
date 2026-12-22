@@ -1,11 +1,12 @@
-"""Command kalibi, makro senaryolar ve zamanlayici testleri."""
+"""Command kalıbı, makro senaryolar ve zamanlayıcı testleri."""
+
+from __future__ import annotations
 
 import unittest
 
 from smart_home.commands import (
     CategoryPowerCommand,
     Command,
-    CommandScheduler,
     ControlPanel,
     MacroCommand,
     SetBrightnessCommand,
@@ -15,33 +16,36 @@ from smart_home.commands import (
     TurnOnCommand,
 )
 from smart_home.components import DeviceCategory, Room
+from smart_home.config import HomeSystemConfig
 from smart_home.factories import PhilipsHueFactory, build_standard_room
+from smart_home.scheduler import CommandScheduler
 from smart_home.security import SecurityMode, SecuritySystem
 
 
 class _OrderTrackerCommand(Command):
-    """MacroCommand calistirma ve ters sirada geri alma sirasini test etmek icin yardimci."""
+    """MacroCommand çalıştırma ve ters sırada geri alma sırasını test etmek için yardımcı."""
 
-    def __init__(self, label, log):
-        self.label = label
-        self.log = log
+    def __init__(self, label: str, log: list[str]) -> None:
+        self.label: str = label
+        self.log: list[str] = log
 
-    def execute(self):
+    def execute(self) -> str:
         self.log.append(f"exec:{self.label}")
         return f"exec:{self.label}"
 
-    def undo(self):
+    def undo(self) -> str:
         self.log.append(f"undo:{self.label}")
         return f"undo:{self.label}"
 
-    def description(self):
+    def description(self) -> str:
         return self.label
 
 
 class TestCommand(unittest.TestCase):
     """Command, MacroCommand, ControlPanel ve CommandScheduler testleri."""
 
-    def setUp(self):
+    def setUp(self) -> None:
+        HomeSystemConfig.reset_instance()
         self.room = Room("Salon")
         self.devices = build_standard_room(self.room, PhilipsHueFactory())
         self.lamp = self.devices["lamp"]
@@ -49,7 +53,10 @@ class TestCommand(unittest.TestCase):
         self.security = SecuritySystem(pin="1234")
         self.panel = ControlPanel()
 
-    def test_single_commands_and_undo(self):
+    def tearDown(self) -> None:
+        HomeSystemConfig.reset_instance()
+
+    def test_single_commands_and_undo(self) -> None:
         self.panel.run_command(TurnOnCommand(self.lamp))
         self.assertTrue(self.lamp.is_on())
         self.panel.undo_last()
@@ -69,7 +76,7 @@ class TestCommand(unittest.TestCase):
         self.assertFalse(self.thermostat.is_on())
         self.assertEqual(self.thermostat.get_temperature(), 21.0)
 
-    def test_room_turn_off_undo_restores_partial_states(self):
+    def test_room_turn_off_undo_restores_partial_states(self) -> None:
         self.lamp.turn_on()
         self.thermostat.turn_off()
         self.panel.run_command(TurnOffCommand(self.room))
@@ -81,7 +88,7 @@ class TestCommand(unittest.TestCase):
         self.assertFalse(self.thermostat.is_on())
         self.assertTrue(self.devices["motion_sensor"].is_on())
 
-    def test_category_command_and_security_command_undo(self):
+    def test_category_command_and_security_command_undo(self) -> None:
         self.lamp.turn_on()
         self.thermostat.turn_on()
 
@@ -96,10 +103,10 @@ class TestCommand(unittest.TestCase):
         self.panel.undo_last()
         self.assertEqual(self.security.get_mode(), SecurityMode.DISARMED)
 
-    def test_macro_command_executes_and_undoes_in_reverse_order(self):
-        trace = []
+    def test_macro_command_executes_and_undoes_in_reverse_order(self) -> None:
+        trace: list[str] = []
         macro = MacroCommand(
-            "Sirali Test",
+            "Sıralı Test",
             [
                 _OrderTrackerCommand("1", trace),
                 _OrderTrackerCommand("2", trace),
@@ -113,13 +120,13 @@ class TestCommand(unittest.TestCase):
         self.panel.undo_last()
         self.assertEqual(trace, ["exec:1", "exec:2", "exec:3", "undo:3", "undo:2", "undo:1"])
 
-    def test_control_panel_empty_undo_and_unknown_scenario(self):
+    def test_control_panel_empty_undo_and_unknown_scenario(self) -> None:
         message = self.panel.undo_last()
-        self.assertIn("bulunamadi", message)
+        self.assertIn("bulunamadı", message)
         with self.assertRaises(KeyError):
             self.panel.run_scenario("Olmayan Senaryo")
 
-    def test_scheduler_chronological_execution(self):
+    def test_scheduler_chronological_execution(self) -> None:
         scheduler = CommandScheduler(self.panel, start_time="08:00")
         scheduler.schedule("23:00", TurnOffCommand(self.lamp))
         scheduler.schedule("19:30", TurnOnCommand(self.lamp))

@@ -1,86 +1,114 @@
-# Tasarim Kaliplari ve Mimari Ozeti
+# Tasarım Kalıpları ve Mimari Özeti
 
-Bu dokumanda projede kullanilan bes GoF tasarim kalibinin hangi problemi cozdugu, katilimci sinif rolleri ve birbiriyle nasil baglandigi ozetlenmektedir. Tum soyut arayuzler Python `abc.ABC` ile yazilmistir.
+Bu dokümanda projede kullanılan yedi GoF tasarım kalıbının hangi problemi çözdüğü, katılımcı sınıf rolleri ve birbiriyle nasıl bağlandığı özetlenmektedir. Tüm soyut arayüzler Python `abc.ABC` ile yazılmıştır.
 
 ---
 
-## 1. Abstract Factory (Yaratimsal)
+## 1. Abstract Factory (Yaratımsal)
 
-Sistemde `Philips Hue` (Zigbee / Hue Bridge) ve `Xiaomi` (Wi-Fi / MiHome Hub) olmak uzere iki farkli cihaz ekosistemi bulunur. Oda kurulum kodu somut marka siniflarini dogrudan bilmeden `SmartDeviceFactory` arayuzunu kullanir; boylece ayni odadaki lamba, termostat ve sensorlerin tek bir markaya ait ve uyumlu olarak uretilmesi saglanir, marka bazli `if/else` daginikligi olusmaz.
+Sistemde `Philips Hue` (Zigbee / Hue Bridge) ve `Xiaomi` (Wi-Fi / MiHome Hub) olmak üzere iki farklı cihaz ekosistemi bulunur. Oda kurulum kodu somut marka sınıflarını doğrudan bilmeden `SmartDeviceFactory` arayüzünü kullanır; böylece aynı odadaki lamba, termostat ve sensörlerin tek bir markaya ait ve uyumlu olarak üretilmesi sağlanır, marka bazlı `if/else` dağınıklığı oluşmaz.
 
-| Rol | Sinif / Fonksiyon | Dosya |
+| Rol | Sınıf / Fonksiyon | Dosya |
 | :--- | :--- | :--- |
 | AbstractFactory | `SmartDeviceFactory` | [factories.py](../smart_home/factories.py) |
 | ConcreteFactory | `PhilipsHueFactory`, `XiaomiFactory` | [factories.py](../smart_home/factories.py) |
-| AbstractProduct | `SmartLamp`, `SmartThermostat`, `SmartSensor` | [devices.py](../smart_home/devices.py) |
-| ConcreteProduct | `HueLamp`, `HueThermostat`, `HueMotionSensor`, `HueDoorSensor`, `XiaomiLamp`, `XiaomiThermostat`, `XiaomiMotionSensor`, `XiaomiDoorSensor` | [devices.py](../smart_home/devices.py) |
+| AbstractProduct | `SmartLamp`, `SmartThermostat`, `SmartSensor` | [base_devices.py](../smart_home/base_devices.py) |
+| ConcreteProduct | `HueLamp`, `HueThermostat`, `HueMotionSensor`, `HueDoorSensor`, `XiaomiLamp`, `XiaomiThermostat`, `XiaomiMotionSensor`, `XiaomiDoorSensor` | [hue_devices.py](../smart_home/hue_devices.py), [xiaomi_devices.py](../smart_home/xiaomi_devices.py) |
 | Client | `build_standard_room()` | [factories.py](../smart_home/factories.py) |
 
-![Abstract Factory Sinif Diyagrami](diagrams/abstract_factory.png)
+![Abstract Factory Sınıf Diyagramı](diagrams/abstract_factory.png)
 
 ---
 
-## 2. Composite (Yapisal)
+## 2. Singleton (Yaratımsal)
 
-Ev yapisi `Ev -> Kat -> Oda -> Cihaz` seklinde hiyerarsik bir agactir. Tekil cihazlar ile oda, kat ve ev gruplarinin ayni `SmartComponent` arayuzunu kullanmasi sayesinde kapatma, kategoriye gore filtreleme (or. sadece lambalari kapatma) ve toplam guc tuketimi (Watt) hesabi tip kontrolu yapilmadan alt bilesenlere iletilir.
+Ev genelinde tüm alt sistemlerin ortak kullandığı yapılandırma parametreleri (varsayılan güvenlik PIN'i, elektrik kWh birim fiyatı, anlık güç uyarı eşiği) ve `SecuritySystem`, `ControlPanel`, `AutomationEngine` bileşenlerinden akan merkezi denetim günlüğü (`_audit_log`) tek bir `HomeSystemConfig` örneğinde tutulur. `threading.Lock()` destekli çift kontrollü kilitleme sayesinde hem `HomeSystemConfig.get_instance()` hem de doğrudan kurucu çağrılarında sistem genelinde aynı tekil nesne döner.
 
-| Rol | Sinif | Dosya |
+| Rol | Sınıf / Metot | Dosya |
+| :--- | :--- | :--- |
+| Singleton | `HomeSystemConfig` (`get_instance`, `reset_instance`) | [config.py](../smart_home/config.py) |
+| Client | `SecuritySystem`, `ControlPanel`, `AutomationEngine`, `SetSecurityModeCommand` | [security.py](../smart_home/security.py), [commands.py](../smart_home/commands.py), [automation.py](../smart_home/automation.py) |
+
+![Singleton Sınıf Diyagramı](diagrams/singleton.png)
+
+---
+
+## 3. Composite (Yapısal)
+
+Ev yapısı `Ev -> Kat -> Oda -> Cihaz` şeklinde hiyerarşik bir ağaçtır. Tekil cihazlar ile oda, kat ve ev gruplarının aynı `SmartComponent` arayüzünü kullanması sayesinde kapatma, kategoriye göre filtreleme (ör. sadece lambaları veya termostatları kapatma) ve toplam güç tüketimi (Watt) hesabı tip kontrolü yapılmadan alt bileşenlere iletilir.
+
+| Rol | Sınıf | Dosya |
 | :--- | :--- | :--- |
 | Component | `SmartComponent` | [components.py](../smart_home/components.py) |
 | Composite | `DeviceGroup`, `House`, `Floor`, `Room` | [components.py](../smart_home/components.py) |
-| Leaf | `SmartDevice`, `SmartLamp`, `SmartThermostat`, `SmartSensor` | [devices.py](../smart_home/devices.py) |
+| Leaf | `SmartDevice`, `SmartLamp`, `SmartThermostat`, `SmartSensor`, `LegacyACAdapter` | [base_devices.py](../smart_home/base_devices.py), [adapters.py](../smart_home/adapters.py) |
 
-![Composite Sinif Diyagrami](diagrams/composite.png)
+![Composite Sınıf Diyagramı](diagrams/composite.png)
 
 ---
 
-## 3. Command (Davranissal)
+## 4. Adapter (Yapısal)
 
-Acma, kapama, parlaklik/sicaklik ayari ve guvenlik modu degisimi gibi islemler `Command` nesnelerine donusturulmustur. Bu sayede `ControlPanel` cihazlarin ic detayina bagimli kalmadan `"Eve Gelis"` ve `"Gece Modu"` gibi cok adimli `MacroCommand` senaryolarini calistirabilir, `undo` gecmisi tutabilir ve `CommandScheduler` ile komutlari belirli simulasyon saatlerine zamanlayabilir.
+Sisteme sonradan dâhil edilen kızılötesi köprü tabanlı eski tip klima (`LegacyAirConditioner`), `SmartComponent` arayüzünden tamamen bağımsız metotlara (`power_up()`, `power_down()`, `set_celsius()`, `read_watts()`, `is_running()`) sahiptir. Nesne adaptörü (`Object Adapter`) olarak tasarlanan `LegacyACAdapter`, bu sınıfı kompozisyonla sararak `SmartThermostat` arayüzüne çevirir; böylece oda ağacı (`Composite`), sıcaklık/kapatma komutları (`Command`) ve güç hesabı eski tip klimayı doğal bir termostat gibi yönetir.
 
-| Rol | Sinif | Dosya |
+| Rol | Sınıf | Dosya |
+| :--- | :--- | :--- |
+| Target | `SmartThermostat` (`SmartComponent`) | [base_devices.py](../smart_home/base_devices.py), [components.py](../smart_home/components.py) |
+| Adapter | `LegacyACAdapter` | [adapters.py](../smart_home/adapters.py) |
+| Adaptee | `LegacyAirConditioner` | [adapters.py](../smart_home/adapters.py) |
+| Client | `Room`, `SetTemperatureCommand`, `TurnOffCommand`, `CategoryPowerCommand` | [components.py](../smart_home/components.py), [commands.py](../smart_home/commands.py) |
+
+![Adapter Sınıf Diyagramı](diagrams/adapter.png)
+
+---
+
+## 5. Command (Davranışsal)
+
+Açma, kapama, parlaklık/sıcaklık ayarı ve güvenlik modu değişimi gibi işlemler `Command` nesnelerine dönüştürülmüştür. Bu sayede `ControlPanel` cihazların iç detayına bağımlı kalmadan `"Eve Geliş"` ve `"Gece Modu"` gibi çok adımlı `MacroCommand` senaryolarını çalıştırabilir, `undo` geçmişi tutabilir ve `CommandScheduler` ile komutları belirli simülasyon saatlerine zamanlayabilir.
+
+| Rol | Sınıf | Dosya |
 | :--- | :--- | :--- |
 | Command | `Command` | [commands.py](../smart_home/commands.py) |
 | ConcreteCommand | `TurnOnCommand`, `TurnOffCommand`, `CategoryPowerCommand`, `SetBrightnessCommand`, `SetTemperatureCommand`, `SetSecurityModeCommand`, `MacroCommand` | [commands.py](../smart_home/commands.py) |
-| Invoker | `ControlPanel`, `CommandScheduler` | [commands.py](../smart_home/commands.py) |
-| Receiver | `SmartComponent`, `SmartLamp`, `SmartThermostat`, `SecuritySystem` | [components.py](../smart_home/components.py), [devices.py](../smart_home/devices.py), [security.py](../smart_home/security.py) |
+| Invoker | `ControlPanel`, `CommandScheduler` | [commands.py](../smart_home/commands.py), [scheduler.py](../smart_home/scheduler.py) |
+| Receiver | `SmartComponent`, `SmartLamp`, `SmartThermostat`, `SecuritySystem` | [components.py](../smart_home/components.py), [base_devices.py](../smart_home/base_devices.py), [security.py](../smart_home/security.py) |
 
-![Command Sinif Diyagrami](diagrams/command.png)
+![Command Sınıf Diyagramı](diagrams/command.png)
 
 ---
 
-## 4. Observer (Davranissal)
+## 6. Observer (Davranışsal)
 
-Hareket veya kapi sensoru tetiklendiginde bundan bildirim servisi, guvenlik sistemi ve otomasyon kurallari ayni anda haberdar olur. Sensor siniflari dinleyicileri dogrudan tanimaz; `attach`, `detach` ve `notify` metotlari uzerinden olay (`SensorEvent`) yayinlar. Boylece sensor koduna dokunmadan yeni dinleyiciler veya otomasyon kurallari eklenebilir.
+Hareket veya kapı sensörü tetiklendiğinde bundan bildirim servisi, güvenlik sistemi ve otomasyon kuralları aynı anda haberdar olur. Sensör sınıfları dinleyicileri doğrudan tanımaz; `attach`, `detach` ve `notify` metotları üzerinden olay (`SensorEvent`) yayınlar. Böylece sensör koduna dokunmadan yeni dinleyiciler veya otomasyon kuralları eklenebilir.
 
-| Rol | Sinif | Dosya |
+| Rol | Sınıf | Dosya |
 | :--- | :--- | :--- |
 | Subject | `SensorSubject` | [observer.py](../smart_home/observer.py) |
-| ConcreteSubject | `SmartSensor` (ve alt siniflari) | [devices.py](../smart_home/devices.py) |
+| ConcreteSubject | `SmartSensor` (ve alt sınıfları) | [base_devices.py](../smart_home/base_devices.py) |
 | Observer | `SensorObserver` | [observer.py](../smart_home/observer.py) |
 | ConcreteObserver | `NotificationService`, `SecuritySystem`, `AutomationEngine` | [observer.py](../smart_home/observer.py), [security.py](../smart_home/security.py), [automation.py](../smart_home/automation.py) |
 
-![Observer Sinif Diyagrami](diagrams/observer.png)
+![Observer Sınıf Diyagramı](diagrams/observer.png)
 
 ---
 
-## 5. State (Davranissal)
+## 7. State (Davranışsal)
 
-Guvenlik sistemi `Devre Disi`, `Evde`, `Disarida` ve `Alarm` durumlarinda ayni sensor olayina farkli tepki verir (or. `Evde` modunda hareket normal sayilirken kapi acilmasi alarma gecer; `Alarm` modundayken dogru PIN girilmeden mod degistirilemez). Her moda ait davranis ve gecis kurallari ayri durum siniflarinda toplanarak `SecuritySystem` icindeki daginik kosul bloklari onlenmistir.
+Güvenlik sistemi `Devre Dışı`, `Evde`, `Dışarıda` ve `Alarm` durumlarında aynı sensör olayına farklı tepki verir (ör. `Evde` modunda hareket normal sayılırken kapı açılması alarma geçer; `Alarm` modundayken doğru PIN girilmeden mod değiştirilemez). Her moda ait davranış ve geçiş kuralları ayrı durum sınıflarında toplanarak `SecuritySystem` içindeki dağınık koşul blokları önlenmiştir.
 
-| Rol | Sinif | Dosya |
+| Rol | Sınıf | Dosya |
 | :--- | :--- | :--- |
 | Context | `SecuritySystem` | [security.py](../smart_home/security.py) |
 | State | `SecurityState` | [security.py](../smart_home/security.py) |
 | ConcreteState | `DisarmedState`, `ArmedHomeState`, `ArmedAwayState`, `AlarmState` | [security.py](../smart_home/security.py) |
 
-![State Sinif Diyagrami](diagrams/state.png)
+![State Sınıf Diyagramı](diagrams/state.png)
 
 ---
 
-## 6. Kaliplarin Birlikte Calismasi
+## 8. Kalıpların Birlikte Çalışması
 
-- **Abstract Factory**, marka ailelerine gore cihazlari uretir ve bunlar **Composite** (`House -> Floor -> Room -> Cihaz`) agacina eklenir.
-- Agactaki sensorler tetiklendiginde **Observer** yapisi uzerinden `NotificationService`, `AutomationEngine` ve `SecuritySystem` nesnelerine haber verir.
-- `SecuritySystem` gelen olayi aktif **State** nesnesine iletir ve gerekiyorsa `Alarm` durumuna gecer.
-- `AutomationEngine` eslesen kural varsa, `ControlPanel` ve `CommandScheduler` ise kullanici veya zamanlayici istegiyle **Command** / `MacroCommand` nesnelerini **Composite** ve **SecuritySystem** uzerinde calistirir.
+- **Abstract Factory**, marka ailelerine göre cihazları üretir; uyumsuz üçüncü parti eski tip klima ise **Adapter** (`LegacyACAdapter`) aracılığıyla `SmartThermostat` arayüzüne dönüştürülerek aynı **Composite** (`House -> Floor -> Room -> Cihaz`) ağacına eklenir.
+- Ağaçtaki sensörler tetiklendiğinde **Observer** yapısı üzerinden `NotificationService`, `AutomationEngine` ve `SecuritySystem` nesnelerine haber verir.
+- `SecuritySystem` gelen olayı aktif **State** nesnesine iletir, varsayılan PIN doğrulamasını **Singleton** (`HomeSystemConfig`) üzerinden yapar ve gerekiyorsa `Alarm` durumuna geçer.
+- `AutomationEngine`, `ControlPanel` ve `CommandScheduler` çalıştırdıkları **Command** / `MacroCommand` işlemlerini **Composite** ağacı ve `SecuritySystem` üzerinde uygularken tüm durum geçişlerini ve enerji eşik kontrollerini merkezi **Singleton** yapılandırma ve denetim günlüğünde toplar.

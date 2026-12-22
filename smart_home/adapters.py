@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from smart_home.base_devices import SmartThermostat
 from smart_home.components import SmartComponent
-from smart_home.devices import SmartThermostat
 
 
 class LegacyAirConditioner:
@@ -23,7 +23,7 @@ class LegacyAirConditioner:
             raise ValueError(
                 f"Klima sıcaklığı {self._min_celsius} ile {self._max_celsius} °C arasında olmalıdır."
             )
-        self._celsius: int = initial_celsius
+        self._celsius: int = int(initial_celsius)
 
     def power_up(self) -> None:
         """Eski tip klimayı çalıştırır."""

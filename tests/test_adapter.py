@@ -5,9 +5,15 @@ from __future__ import annotations
 import unittest
 
 from smart_home.adapters import LegacyACAdapter, LegacyAirConditioner
-from smart_home.commands import ControlPanel, SetTemperatureCommand, TurnOffCommand
+from smart_home.base_devices import SmartThermostat
+from smart_home.commands import (
+    CategoryPowerCommand,
+    ControlPanel,
+    SetTemperatureCommand,
+    TurnOffCommand,
+)
 from smart_home.components import DeviceCategory, Room, SmartComponent
-from smart_home.devices import SmartThermostat
+from smart_home.config import HomeSystemConfig
 from smart_home.factories import PhilipsHueFactory, build_standard_room
 
 
@@ -15,12 +21,16 @@ class TestAdapter(unittest.TestCase):
     """Üçüncü parti eski tip klima adaptörünün sistemle entegrasyon testleri."""
 
     def setUp(self) -> None:
+        HomeSystemConfig.reset_instance()
         self.legacy_ac = LegacyAirConditioner(model_name="Arçelik IR-9000", initial_celsius=22)
         self.adapter = LegacyACAdapter(
             name="Salon Eski Tip Klima",
             room_name="Salon",
             legacy_ac=self.legacy_ac,
         )
+
+    def tearDown(self) -> None:
+        HomeSystemConfig.reset_instance()
 
     def test_adaptee_is_independent_from_smart_component(self) -> None:
         self.assertNotIsInstance(self.legacy_ac, SmartComponent)
@@ -87,6 +97,22 @@ class TestAdapter(unittest.TestCase):
         salon.turn_off()
         self.assertFalse(self.adapter.is_on())
         self.assertFalse(self.legacy_ac.is_running())
+
+    def test_category_power_command_controls_adapter_as_thermostat(self) -> None:
+        salon = Room("Salon")
+        salon_devices = build_standard_room(salon, PhilipsHueFactory())
+        salon.add(self.adapter)
+        salon.turn_on()
+
+        panel = ControlPanel()
+        panel.run_command(CategoryPowerCommand(salon, DeviceCategory.THERMOSTAT, False))
+        self.assertFalse(salon_devices["thermostat"].is_on())
+        self.assertFalse(self.adapter.is_on())
+        self.assertTrue(salon_devices["lamp"].is_on())
+
+        panel.undo_last()
+        self.assertTrue(salon_devices["thermostat"].is_on())
+        self.assertTrue(self.adapter.is_on())
 
     def test_command_and_undo_integration(self) -> None:
         panel = ControlPanel()
