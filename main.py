@@ -4,8 +4,7 @@ from __future__ import annotations
 
 import sys
 
-from smart_home.facade import SmartHomeContext, SmartHomeFacade
-from smart_home.security import SecurityMode
+from smart_home.facade import SecurityMode, SmartHomeContext, SmartHomeFacade
 
 
 def create_demo_home(verbose_notifications: bool = True) -> SmartHomeContext:
@@ -69,6 +68,11 @@ def run_demo(facade: SmartHomeFacade | None = None) -> None:
     for entry in audit_entries[-5:]:
         print(f"  {entry}")
 
+    print("\n=== 7. TEMPLATE METHOD: ENERJİ VE GÜVENLİK RAPORLARI ===")
+    print(facade.generate_energy_report())
+    print()
+    print(facade.generate_security_report())
+
     print("\n=== SON DURUM ÖZETİ ===")
     print(facade.get_house_status())
     print(f"Güvenlik Modu: {facade.get_security_mode().value} | Saat: {facade.get_current_time()}")
@@ -94,11 +98,17 @@ def run_interactive_menu() -> None:
         print("6. Güvenlik modunu değiştir")
         print("7. Simülasyon saatini ileri al (Zamanlayıcı)")
         print("8. Otomatik demoyu çalıştır")
+        print("9. Sistem raporu üret (Enerji / Güvenlik)")
         print("0. Çıkış")
 
         secim = input("Seçiminiz: ").strip()
         if secim == "1":
             print("\n" + facade.get_house_status())
+            esik_durumu = "EŞİK AŞILDI" if power["is_over_threshold"] else "Normal"
+            print(
+                f"Saatlik Maliyet: {power['hourly_cost_tl']:.2f} TL | "
+                f"Uyarı Eşiği: {power['warning_threshold_watt']:.2f} W ({esik_durumu})"
+            )
         elif secim == "2":
             print("1) Tüm evi kapat  2) Salon lambalarını kapat  3) Salon lambalarını aç  4) Salon sıcaklığı")
             alt = input("İşlem: ").strip()
@@ -153,6 +163,13 @@ def run_interactive_menu() -> None:
                 print(f"Hata: {err}")
         elif secim == "8":
             run_demo(SmartHomeFacade(verbose_notifications=True))
+        elif secim == "9":
+            print("1) Enerji Tüketim Raporu  2) Güvenlik ve Denetim Raporu")
+            r = input("Rapor: ").strip()
+            if r == "1":
+                print("\n" + facade.generate_energy_report())
+            elif r == "2":
+                print("\n" + facade.generate_security_report())
         elif secim == "0":
             print("Simülasyon sonlandırıldı.")
             break

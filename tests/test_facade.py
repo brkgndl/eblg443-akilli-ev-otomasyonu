@@ -132,6 +132,14 @@ class TestFacade(unittest.TestCase):
         with self.assertRaises(KeyError):
             self.facade.trigger_sensor("Olmayan Sensör")
 
+    def test_invalid_scenario_temperature_and_time_raise_errors(self) -> None:
+        with self.assertRaises(KeyError):
+            self.facade.run_scenario("Olmayan Senaryo")
+        with self.assertRaises(ValueError):
+            self.facade.set_room_temperature("Salon", 50.0)
+        with self.assertRaises(ValueError):
+            self.facade.advance_time("07:00")
+
     def test_custom_context_and_audit_log_access(self) -> None:
         self.facade.turn_on_device("Salon", "lamp")
         ctx = self.facade.get_context()
